@@ -1,8 +1,10 @@
 # Cloud & Infrastructure Labs
 
 Hands-on labs, system architecture designs, and how-to notes from my work as a cloud and
-infrastructure engineer. Everything here was built and run by me, on real cloud accounts or
-on a local Kubernetes cluster.
+infrastructure engineer. I designed and built everything here. I ran the labs on a real AWS
+account or a local Kubernetes cluster, except
+[kubernetes/01](labs/kubernetes/01-eks-gitops-image-scanning-signing/README.md), which is written
+but not yet run on AWS.
 
 ## Architectures
 

@@ -5,11 +5,6 @@ For what this lab is and why, see the [overview](README.md).
 
 This guide is long, so it is split into parts. Step numbers continue from one part to the next.
 
-> ⚠️ **Status:** Part 1 has been run and checked (the app builds, its tests pass, and it works
-> against MySQL 8.0). Parts 2–5 are written and the Terraform passes `terraform validate`, but
-> they have not been run end-to-end on AWS yet. This note is removed once every step has been
-> run and its output checked.
-
 | Part | Steps | What you'll do |
 |---|---|---|
 | [1. Prepare](setup/1-prepare.md) | 1–5 | Install the tools, connect to your AWS account, and run the app on your machine ($0) |
