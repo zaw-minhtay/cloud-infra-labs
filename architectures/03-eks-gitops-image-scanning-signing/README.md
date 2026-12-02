@@ -209,7 +209,7 @@ images:                          # written by the release workflow
     newTag: "1.2.0"
     digest: sha256:…
 configMapGenerator:
-  - name: sample-web-app-settings
+  - name: cm-sample-web-app
     literals:
       - AWS_REGION=ap-northeast-1
       - TABLE_NAME=k8slab01-dev-items

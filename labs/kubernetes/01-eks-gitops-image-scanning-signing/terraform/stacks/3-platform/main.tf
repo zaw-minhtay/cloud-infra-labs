@@ -56,7 +56,7 @@ module "app_pod_identity" {
     app = {
       cluster_name    = data.aws_eks_cluster.this.name
       namespace       = local.app_namespace
-      service_account = local.app_name
+      service_account = local.app_service_account
     }
   }
 }

@@ -186,7 +186,8 @@ Every name follows `{project}-{env}[-{purpose}][-{az}]`, with project code **`k8
 | IAM roles | `k8slab01-dev-github-ci`, `k8slab01-dev-github-release`, `k8slab01-dev-ratify`; Pod Identity roles `k8slab01-dev-sample-web-app-…` and `k8slab01-dev-aws-lb-controller-…` (the module adds a random suffix) |
 | DynamoDB table | `k8slab01-dev-items` |
 | Kubernetes namespaces | `argocd`, `gatekeeper-system`, `platform`, `app-dev` |
-| Load balancer | Named by the AWS Load Balancer Controller: `k8s-appdev-samplewe-…` |
+| The app's Kubernetes objects | `{kubectl short name}-{app}`: `deploy-sample-web-app`, `svc-…`, `ing-…`, `hpa-…`, `pdb-…`, `sa-…`, `cm-…`, `netpol-…`, `quota-…`, `limits-…` (see the GitOps repository's README) |
+| Load balancer | Named by the AWS Load Balancer Controller from the namespace and the Ingress: `k8s-appdev-…` |
 
 Tags on every AWS resource Terraform creates: `Project=k8slab01`, `Environment=<env>`,
 `ManagedBy=terraform`, and `Stack=<bootstrap|network|cluster|platform>`. The load balancer gets

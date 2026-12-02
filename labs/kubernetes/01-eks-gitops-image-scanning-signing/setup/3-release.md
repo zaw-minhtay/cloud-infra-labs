@@ -135,7 +135,7 @@ kubectl -n argocd get application sample-web-app
 kubectl -n app-dev get pods -o wide
 ```
 
-Expected: `Synced` and `Healthy`, and two `sample-web-app-…` pods, `Running` and `1/1` ready, on
+Expected: `Synced` and `Healthy`, and two `deploy-sample-web-app-…` pods, `Running` and `1/1` ready, on
 two different nodes (one per Availability Zone; compare with
 `kubectl get nodes -L topology.kubernetes.io/zone`).
 
@@ -149,11 +149,11 @@ The AWS Load Balancer Controller created an Application Load Balancer from the a
 **Via CLI:**
 
 ```bash
-APP_URL="http://$(kubectl -n app-dev get ingress sample-web-app -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')"
+APP_URL="http://$(kubectl -n app-dev get ingress ing-sample-web-app -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')"
 echo "$APP_URL"
 ```
 
-Expected: `http://k8s-appdev-samplewe-….ap-northeast-1.elb.amazonaws.com`. A new load
+Expected: `http://k8s-appdev-….ap-northeast-1.elb.amazonaws.com`. A new load
 balancer's address can take 2–3 minutes to start answering.
 
 **Via browser:** open `<app_url>/`. Expected: the **Items** page, with

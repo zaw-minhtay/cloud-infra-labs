@@ -218,20 +218,20 @@ while the load balancer stops sending to the deleted pod). Within about a minute
 
 ## 23. Watch Argo CD undo a change made by hand
 
-Delete something Argo CD manages, the app's PodDisruptionBudget, as if someone changed the
-cluster by hand:
+Delete something Argo CD manages, the app's PodDisruptionBudget `pdb-sample-web-app`, as if
+someone changed the cluster by hand:
 
 ```bash
-kubectl -n app-dev delete pdb sample-web-app
+kubectl -n app-dev delete pdb pdb-sample-web-app
 sleep 30
-kubectl -n app-dev get pdb sample-web-app
+kubectl -n app-dev get pdb pdb-sample-web-app
 ```
 
 Expected: the PodDisruptionBudget is back, with an `AGE` of a few seconds: Argo CD's self-heal
 put it back to match Git.
 
 **Via browser:** the Argo CD UI → **sample-web-app** → **History and rollback** or the resource
-tree: the `sample-web-app` PodDisruptionBudget is there again and the app is **Synced**.
+tree: the PodDisruptionBudget `pdb-sample-web-app` is there again and the app is **Synced**.
 
 ## 24. Roll back to the previous version
 

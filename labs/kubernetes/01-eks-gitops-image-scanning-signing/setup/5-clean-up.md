@@ -18,11 +18,11 @@ security groups; `kubectl delete` waits until it has.
 
 ```bash
 kubectl -n argocd scale statefulset argocd-application-controller --replicas=0
-kubectl -n app-dev delete ingress sample-web-app
+kubectl -n app-dev delete ingress ing-sample-web-app
 ```
 
 Expected: `statefulset.apps/argocd-application-controller scaled`, then (after up to a minute)
-`ingress.networking.k8s.io "sample-web-app" deleted`.
+`ingress.networking.k8s.io "ing-sample-web-app" deleted`.
 
 **Via console:** **EC2** → **Load Balancers**. Expected: no load balancer whose name starts with
 `k8s-appdev-` (reload after a minute if it is still being deleted).
