@@ -2,7 +2,7 @@
 
 > Three application VPCs need access to regional AWS APIs without internet access. A network team owns the shared endpoints and DNS records.
 
-**Status** Proposed design, not deployed. • [AWS Lab 02](../../labs/aws/02-centralized-vpc-endpoints/README.md) • [Editable diagram](diagram.drawio)
+**Status** Proposed design, not deployed. • [Editable diagram](diagram.drawio)
 
 ## Requirements
 
