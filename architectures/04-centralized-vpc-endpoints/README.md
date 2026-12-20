@@ -1,8 +1,10 @@
 # Architecture 04 — Centralized VPC endpoints with cross-account peering
 
-> Three application VPCs need access to regional AWS APIs without internet access. A network team owns the shared endpoints and DNS records.
-
 **Status** Proposed design, not deployed. • [Editable diagram](diagram.drawio)
+
+## Problem statement
+
+Dev, Staging and Production need to call AWS APIs without internet access. Creating the same interface endpoints in each VPC triples the fixed endpoint cost and gives the network team three sets of policies to maintain.
 
 ## Requirements
 
