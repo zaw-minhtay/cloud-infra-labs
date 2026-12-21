@@ -15,6 +15,7 @@ System designs: diagram, decisions, trade-offs, and cost.
 | 01 | [GitOps Pipeline with GitHub Actions and Argo CD on Local Kubernetes](architectures/01-gitops-github-actions-argocd/README.md) | Pull-based GitOps: CI builds and publishes images, Argo CD deploys from Git; failure handling, security, and trade-offs | [ci-cd/01](labs/ci-cd/01-gitops-github-actions-argocd/README.md) |
 | 02 | [ECS Fargate Service behind an ALB with CodePipeline](architectures/02-ecs-fargate-alb-codepipeline/README.md) | Highly available ALB + ECS Fargate (one task per AZ) with Aurora MySQL, all in private subnets with VPC endpoints (no NAT); CodePipeline + CodeBuild deploy on every push; Terraform | [aws/01](labs/aws/01-ecs-fargate-alb-codepipeline/README.md) |
 | 03 | [GitOps Platform on EKS with Image Scanning and Signing](architectures/03-eks-gitops-image-scanning-signing/README.md) | Private EKS across 2 AZs; app code and GitOps config in separate repos; Argo CD deploys one Application per namespace; a version tag releases only images Amazon Inspector passed, ECR signs them with AWS Signer, and Gatekeeper with Ratify admits only signed images; DynamoDB through Pod Identity; Terraform | [kubernetes/01](labs/kubernetes/01-eks-gitops-image-scanning-signing/README.md) |
+| 04 | [Centralized VPC endpoints with cross-account peering](architectures/04-centralized-vpc-endpoints/README.md) | Private AWS API access across two accounts with three isolated workload VPCs | Planned |
 
 ## Labs
 
