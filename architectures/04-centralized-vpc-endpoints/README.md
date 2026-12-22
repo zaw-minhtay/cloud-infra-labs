@@ -1,6 +1,6 @@
 # Architecture 04 — Centralized VPC endpoints with cross-account peering
 
-**Status** Proposed design, not deployed. • [Editable diagram](diagram.drawio)
+**Status** Proposed design, not deployed. • [Editable diagram](diagram.drawio) • [AWS Lab 02](../../labs/aws/02-centralized-vpc-endpoints/README.md)
 
 ## Problem statement
 
@@ -39,6 +39,10 @@ Dashed blue lines show DNS associations. Purple lines show connectivity. DNS que
 
 Each workload routes only the two endpoint subnets through its peer. Both endpoint subnet route tables return traffic to each workload subnet through its corresponding peer. The labels above stand for actual peering IDs.
 
+## Private DNS design
+
+The [AWS peering walkthrough](https://aws.amazon.com/blogs/networking-and-content-delivery/centralize-access-using-vpc-interface-endpoints/) uses SQS. We apply its service-specific zone pattern to six DNS names in Tokyo. Six zones are a lab choice, not a PrivateLink requirement. Each application VPC is associated with all six custom zones. Shared is associated with five custom zones. For the registry, Shared uses endpoint-managed DNS as required by the [ECR guide](https://docs.aws.amazon.com/AmazonECR/latest/userguide/vpc-endpoints.html). The custom registry wildcard for the application VPCs is a proposed lab extension.
+
 ## Request / data flow
 
 1. A Dev workload queries `sts.ap-northeast-1.amazonaws.com`. Its associated private zone returns the private addresses of the shared STS endpoint.
@@ -51,7 +55,7 @@ Each workload routes only the two endpoint subnets through its peer. Both endpoi
 | Decision | Benefit | Cost or limitation |
 |---|---|---|
 | Direct peering | Three connections and no transit hub | Each new VPC needs routes, DNS associations and security rules. CIDRs must not overlap across a peer. |
-| Custom private zones | Existing regional service names work across accounts | Disable endpoint-managed private DNS and maintain aliases, including the registry wildcard. |
+| Custom private zones | Existing regional service names work across accounts | Maintain aliases for each service. For ECR registry, keep managed DNS in Shared and publish the wildcard in a workload-only zone. |
 | Centralized interfaces | 12 endpoint AZ placements instead of 36 | Shared policy or DNS errors affect all three environments. Cross-AZ charges can apply. |
 | Local S3 gateways | No hourly gateway endpoint charge | Each workload owns its S3 routing and policy. Gateway endpoints cannot be shared through peering. |
 
