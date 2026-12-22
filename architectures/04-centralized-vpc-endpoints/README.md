@@ -39,6 +39,10 @@ Dashed blue lines show DNS associations. Purple lines show connectivity. DNS que
 
 Each workload routes only the two endpoint subnets through its peer. Both endpoint subnet route tables return traffic to each workload subnet through its corresponding peer. The labels above stand for actual peering IDs.
 
+## Private DNS design
+
+The [AWS peering walkthrough](https://aws.amazon.com/blogs/networking-and-content-delivery/centralize-access-using-vpc-interface-endpoints/) uses SQS. We apply its service-specific zone pattern to six DNS names in Tokyo. Six zones are a lab choice, not a PrivateLink requirement. Each application VPC is associated with all six custom zones. Shared is associated with five custom zones. For the registry, Shared uses endpoint-managed DNS as required by the [ECR guide](https://docs.aws.amazon.com/AmazonECR/latest/userguide/vpc-endpoints.html). The custom registry wildcard for the application VPCs is a proposed lab extension.
+
 ## Request / data flow
 
 1. A Dev workload queries `sts.ap-northeast-1.amazonaws.com`. Its associated private zone returns the private addresses of the shared STS endpoint.

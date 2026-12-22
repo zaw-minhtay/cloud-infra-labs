@@ -12,13 +12,14 @@ Call regional AWS STS from a private EC2 instance in Dev, Staging and Production
 
 ![Three isolated VPCs use a shared two-AZ endpoint VPC across account boundaries](../../../architectures/04-centralized-vpc-endpoints/diagram.png)
 
-The application account owns the instances and local S3 gateway endpoints. The network account owns six interface endpoints and the Route 53 private zones. The application VPCs have no routes to one another.
+The application account owns the instances and local S3 gateway endpoints. The network account owns six interface endpoints and six service-specific private hosted zones for this design. The application VPCs have no routes to one another.
 
 ## What you'll practise
 
 | Milestone | Evidence to collect |
 |---|---|
 | Peer the accounts | Three active peers and the correct return routes |
+| Test the endpoint before adding a zone | A signed call using the regional endpoint-specific URL returns the application account ID |
 | Share the STS name | Two private addresses matching the STS endpoint interfaces |
 | Verify identity | All three probes return the application account ID |
 | Isolate a failure | Dev loses HTTPS while Staging succeeds. Dev recovers after route restoration. |

@@ -4,6 +4,8 @@
 
 > **Status** These steps have not been run end-to-end on AWS. Use empty sandbox accounts. Production is a lab label.
 
+The [AWS walkthrough](https://aws.amazon.com/blogs/networking-and-content-delivery/centralize-access-using-vpc-interface-endpoints/) tests SQS first with an endpoint-specific URL, then with the standard service name. This lab uses STS in Tokyo for the same comparison. Steps 11–12 extend the example to our architecture. The six-zone layout and registry wildcard are lab choices.
+
 ## Prepare
 
 Open two browser profiles. Sign in to the **Application** account in one and the **Network** account in the other. Set both to **Asia Pacific (Tokyo)**. Record the two account IDs from the top-right account menu. IAM and Route 53 have global consoles.
@@ -79,7 +81,7 @@ Open **VPC → Security groups → Create security group**. Enter the name, desc
 **Network** — Open **VPC → Endpoints → Create endpoint**.
 
 1. Enter `lab02-sts`. Choose **AWS services**. Filter for the exact service `com.amazonaws.ap-northeast-1.sts`, type **Interface**.
-2. Select Shared. Under **Additional settings** clear **Enable DNS name**. Step 8 provides a custom private name.
+2. Select Shared. Under **Additional settings** clear **Enable DNS name**. Step 9 provides a custom private name.
 3. Select both endpoint subnets, one per AZ, and IPv4. Select only `lab02-endpoints` as the security group.
 4. For this isolated STS exercise choose **Custom** under Policy and paste the policy below. Create the endpoint. Wait for **Available**.
 5. Open its **Subnets** or **Network interfaces** tab and record both private IPv4 addresses. Under **Details** identify the regional DNS name containing the endpoint ID but no AZ suffix.
@@ -99,13 +101,42 @@ Open **VPC → Security groups → Create security group**. Enter the name, desc
 
 This policy limits calls through this endpoint. The probe uses its own application-account role credentials.
 
-### 8. Create and share the private DNS zone
+### 8. Test the endpoint before creating the zone
+
+**Application** — Open **IAM → Roles → Create role**. Select **AWS service → EC2** and the EC2 use case. Continue without attaching a permissions policy. Name the role `lab02-probe` and create it. The wizard creates an instance profile. [GetCallerIdentity](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetCallerIdentity.html) requires signed credentials but no explicit permission.
+
+Open **EC2 → Instances → Launch instances**. Launch one temporary Dev instance.
+
+| Wizard field | Selection |
+|---|---|
+| Name | lab02-probe-dev |
+| AMI | Amazon Linux 2023 standard, x86_64, with AWS CLI v2 |
+| Instance type | t3.micro |
+| Key pair | Proceed without a key pair |
+| Network settings → Edit | Dev VPC, Dev private subnet, disable auto-assign public IP |
+| Firewall | Select existing security group, lab02-probe-dev only |
+| Storage | 8 GiB gp3, delete on termination |
+| Advanced details | IAM instance profile lab02-probe, IMDSv2 required |
+| User data | Paste the short script below as plain text. Replace the host with the regional DNS name copied in step 7, without https:// or a trailing dot. |
+
+```bash
+#!/bin/bash
+exec > /dev/console 2>&1
+host='REPLACE_WITH_REGIONAL_STS_VPCE_HOST'
+getent ahostsv4 "$host" | awk '{print $1}' | sort -u
+aws sts get-caller-identity --region ap-northeast-1 --endpoint-url "https://$host" \
+  --query Account --output text --cli-connect-timeout 4 --cli-read-timeout 6
+```
+
+Choose **Launch instance**. Select the instance → **Actions → Monitor and troubleshoot → Get system log**. Look for the private IPs recorded in step 7 and the Application account ID. [PrivateLink endpoint DNS names](https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-access-aws-services.html) resolve to private addresses even outside the endpoint VPC. If this fails, check routes, security groups and the instance profile before changing DNS. Terminate this temporary instance after the check. Keep its role and security group.
+
+### 9. Create and share the private DNS zone
 
 **Network** — Go to **Route 53 → Hosted zones → Create hosted zone**. Enter `sts.ap-northeast-1.amazonaws.com`, choose **Private hosted zone**, select Tokyo and Shared, then create. Copy the new **hosted zone ID**.
 
 Open the zone → **Create record**. Use simple routing, leave the name blank, select **A**, enable **Alias**, then **Alias to VPC endpoint**. Choose Tokyo and the regional STS endpoint from step 7. Leave target health evaluation off and save.
 
-**Cross-account exception** — AWS does not offer the direct authorization and association actions in the Route 53 console. Open the **CloudShell** terminal icon in each account. Use the default CloudShell environment, outside the lab VPCs. No local credentials or internet connection from EC2 are needed.
+**[Cross-account exception](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/hosted-zone-private-associate-vpcs-different-accounts.html)** — AWS does not offer the direct authorization and association actions in the Route 53 console. Open the **CloudShell** terminal icon in each account. Use the default CloudShell environment, outside the lab VPCs. No local credentials or internet connection from EC2 are needed.
 
 Paste this block in **both** shells after replacing the zone ID and three workload VPC IDs with identical values. Use the private zone ID from Route 53, not the endpoint's alias target zone ID. Check the printed account ID before each operation.
 
@@ -144,33 +175,16 @@ If a command fails partway, check the existing associations and set `VPCS` to on
 
 ## Verify
 
-### 9. Launch the private EC2 probes
+### 10. Test the standard regional name and simulate one route failure
 
-**Application** — Open **IAM → Roles → Create role**. Select **AWS service → EC2** and the EC2 use case. Continue without attaching a permissions policy. Name the role `lab02-probe` and create it. The wizard creates an instance profile. [GetCallerIdentity](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetCallerIdentity.html) requires signed credentials but no explicit permission.
+Repeat the step 8 launch wizard with the existing role. This time paste [probe.sh](probe.sh) unchanged as user data. Launch fresh Dev, Staging and Production probes with matching subnets and security groups. Never add an SSH rule. [AWS CLI v2](https://docs.aws.amazon.com/sdkref/latest/guide/feature-sts-regionalized-endpoints.html) uses the regional STS endpoint with the specified Region. There is no endpoint URL override in this second test.
 
-Open **EC2 → Instances → Launch instances**. Start with Dev.
-
-| Wizard field | Selection |
-|---|---|
-| Name | lab02-probe-dev |
-| AMI | Amazon Linux 2023 standard, x86_64, with AWS CLI v2 |
-| Instance type | t3.micro |
-| Key pair | Proceed without a key pair |
-| Network settings → Edit | Dev VPC, Dev private subnet, disable auto-assign public IP |
-| Firewall | Select existing security group, lab02-probe-dev only |
-| Storage | 8 GiB gp3, delete on termination |
-| Advanced details | IAM instance profile lab02-probe, IMDSv2 required |
-| User data | Paste all of [probe.sh](probe.sh), including the first line. Leave base64 encoding unchecked. |
-
-Choose **Launch instance**. Repeat for Staging and Production with the matching names, VPCs, subnets and security groups. Never add an SSH rule. The script executes on first boot and prints results to the console.
-
-### 10. Read results and simulate one route failure
 
 1. Select each instance → **Actions → Monitor and troubleshoot → Get system log**. Refresh after boot if necessary. Find `BEGIN VPCE LAB` and `END VPCE LAB`.
 2. Check that STS shows the two IPs from step 7 and that **STS caller account** matches Application. The other five names may still return public addresses before step 11. DNS resolution alone does not provide internet access.
 3. Expect **Public HTTPS unavailable**. Check the VPC tables separately for the absence of default routes and inter-workload routes. The probe's outbound rules also block public HTTPS, so a failed request by itself proves little.
 4. **Sandbox only** — Record the Dev peer ID. On `lab02-rt-dev` choose **Routes → Edit routes**. Remove only the two Shared subnet routes and save. Leave DNS associations intact.
-5. Launch fresh Dev and Staging probes as in step 9. Expect private STS addresses in both logs, **STS FAILED** in Dev and a successful account ID in Staging.
+5. Launch fresh Dev and Staging probes as in step 10. Expect private STS addresses in both logs, **STS FAILED** in Dev and a successful account ID in Staging.
 6. Restore both Dev routes immediately using step 5, even if the test fails. Launch a fresh Dev probe to confirm recovery. Terminate the extra instances. Rebooting does not normally repeat user data.
 
 **Stopping here?** Go directly to [Clean up](#clean-up). Otherwise continue to reproduce the full architecture.
@@ -181,7 +195,7 @@ Choose **Launch instance**. Repeat for Staging and Production with the matching 
 
 **Network** — Use the same subnets and security group as step 7. In the service search box prefix each suffix below with `com.amazonaws.ap-northeast-1.`. Create one interface endpoint per row. Use the service's default endpoint policy only in this isolated sandbox with the permissionless probe role. Never copy the STS policy to another service. Restrict endpoint policies and application IAM roles before permitting real workloads.
 
-For the first four rows, leave endpoint-managed DNS off and repeat step 8 for each private zone. Set the new `ZONE` in **both** shells each time. Target the corresponding regional endpoint.
+For the first four rows, leave endpoint-managed DNS off and repeat step 9 for each private zone. Set the new `ZONE` in **both** shells each time. Target the corresponding regional endpoint.
 
 | Service suffix | Private zone | A alias name |
 |---|---|---|
@@ -191,9 +205,9 @@ For the first four rows, leave endpoint-managed DNS off and repeat step 8 for ea
 | ssm | ssm.ap-northeast-1.amazonaws.com | Blank |
 | ecr.dkr | dkr.ecr.ap-northeast-1.amazonaws.com | `*` |
 
-**ECR registry exception** — Follow this order for the last row. [ECR requires private DNS for its registry endpoint](https://docs.aws.amazon.com/AmazonECR/latest/userguide/vpc-endpoints.html). The endpoint-managed zone and a custom zone of the same name cannot both be associated with Shared.
+**ECR registry exception (proposed lab extension)** — Follow this order for the last row. [ECR requires private DNS for its registry endpoint](https://docs.aws.amazon.com/AmazonECR/latest/userguide/vpc-endpoints.html). The endpoint-managed zone and a custom zone of the same name cannot both be associated with Shared.
 
-1. Before creating the registry endpoint, create its custom private zone in Network with Shared as the initial VPC. Skip the alias for now. Complete the three cross-account operations from step 8 for that zone.
+1. Before creating the registry endpoint, create its custom private zone in Network with Shared as the initial VPC. Skip the alias for now. Complete the three cross-account operations from step 9 for that zone.
 2. In the Route 53 zone details, edit VPC associations and remove **only Shared** once all three workload associations are present. If needed use Network CloudShell with the registry zone ID and the actual Shared VPC ID.
 
 ```bash
@@ -210,7 +224,7 @@ aws route53 disassociate-vpc-from-hosted-zone --hosted-zone-id "$ZONE" \
 For each probe security group choose **Outbound rules → Edit outbound rules → Add rule**. Select HTTPS and the AWS-managed prefix list for `com.amazonaws.ap-northeast-1.s3` as destination. Save.
 
 - Verify each application table contains the S3 prefix list with its local `vpce-...` target. Shared should have six interface endpoints and twelve endpoint ENIs.
-- Launch fresh probes. Compare all six DNS results with the corresponding endpoint IPs. The sample registry account number tests wildcard DNS only.
+- Launch fresh probes. Compare all six DNS results with the corresponding endpoint IPs. The [registry hostname](https://docs.aws.amazon.com/AmazonECR/latest/userguide/Registries.html) includes an account ID. The sample ID tests wildcard DNS only.
 - The script verifies signed STS access and DNS. It does not test ECR pulls, S3 object access, secret retrieval or Session Manager. Session Manager requires additional messaging connectivity.
 
 ## Clean up
@@ -219,7 +233,7 @@ Use the lab IDs you recorded. Do not remove unrelated resources.
 
 1. **Application** — Select every lab instance, including replacements, then **Instance state → Terminate instance**. Confirm no lab volumes remain under **EBS → Volumes**. Delete the dedicated role under **IAM → Roles** after the instances terminate.
 2. **Network** — If you built the registry endpoint, delete it first under **VPC → Endpoints → Actions → Delete VPC endpoints**. Wait for its managed DNS association to disappear. In Route 53 reassociate Shared with the custom registry zone before removing the workload associations. Leave one VPC attached to each zone until deletion.
-3. **Application CloudShell** — Repeat the step 8 initialization with all three workload IDs and the correct zone ID. For **each** custom zone run the following command. Check Shared remains associated.
+3. **Application CloudShell** — Repeat the step 9 initialization with all three workload IDs and the correct zone ID. For **each** custom zone run the following command. Check Shared remains associated.
 
 ```bash
 zone_op disassociate-vpc-from-hosted-zone

@@ -10,7 +10,7 @@ for service in sts api.ecr 111122223333.dkr.ecr secretsmanager logs ssm; do
   echo "$host"
   getent ahostsv4 "$host" | awk '{print $1}' | sort -u
 done
-if account=$(aws sts get-caller-identity --endpoint-url "https://sts.$AWS_DEFAULT_REGION.amazonaws.com" \
+if account=$(aws sts get-caller-identity --region "$AWS_DEFAULT_REGION" \
   --query Account --output text --cli-connect-timeout 4 --cli-read-timeout 6); then
   echo "STS caller account $account"
 else
