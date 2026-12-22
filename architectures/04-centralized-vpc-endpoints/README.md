@@ -1,6 +1,6 @@
 # Architecture 04 — Centralized VPC endpoints with cross-account peering
 
-**Status** Proposed design, not deployed. • [Editable diagram](diagram.drawio)
+**Status** Proposed design, not deployed. • [Editable diagram](diagram.drawio) • [AWS Lab 02](../../labs/aws/02-centralized-vpc-endpoints/README.md)
 
 ## Problem statement
 
@@ -51,7 +51,7 @@ Each workload routes only the two endpoint subnets through its peer. Both endpoi
 | Decision | Benefit | Cost or limitation |
 |---|---|---|
 | Direct peering | Three connections and no transit hub | Each new VPC needs routes, DNS associations and security rules. CIDRs must not overlap across a peer. |
-| Custom private zones | Existing regional service names work across accounts | Disable endpoint-managed private DNS and maintain aliases, including the registry wildcard. |
+| Custom private zones | Existing regional service names work across accounts | Maintain aliases for each service. For ECR registry, keep managed DNS in Shared and publish the wildcard in a workload-only zone. |
 | Centralized interfaces | 12 endpoint AZ placements instead of 36 | Shared policy or DNS errors affect all three environments. Cross-AZ charges can apply. |
 | Local S3 gateways | No hourly gateway endpoint charge | Each workload owns its S3 routing and policy. Gateway endpoints cannot be shared through peering. |
 
