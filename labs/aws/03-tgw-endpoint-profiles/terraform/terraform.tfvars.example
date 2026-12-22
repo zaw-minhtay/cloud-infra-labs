@@ -1,0 +1,8 @@
+# Replace all example values with sandbox identifiers.
+accounts = {
+  network = "111111111111"
+  dev     = "222222222222"
+  prod    = "333333333333"
+}
+az_ids      = ["apne1-az1", "apne1-az4"]
+enable_logs = false
